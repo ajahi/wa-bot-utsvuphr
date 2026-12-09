@@ -1,0 +1,28 @@
+# laptop (public link via ngrok):  docker compose --profile ngrok up -d --build
+# server (behind nginx):           docker compose up -d --build
+# logs:                            docker compose logs -f bot
+services:
+  bot:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:8080:8080"   # only reachable from this machine (nginx / ngrok forward to it)
+    volumes:
+      - data:/data
+      - models:/models
+    mem_limit: 1500m            # measured peak ~0.9 GB; a runaway job gets killed, never MySQL/MinIO/Laravel
+    cpu_shares: 256             # website containers (default 1024) get the CPU first
+
+  ngrok:
+    image: ngrok/ngrok:latest
+    profiles: [ngrok]
+    restart: unless-stopped
+    command: http --url=${NGROK_DOMAIN:-} bot:8080
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:-}
+    depends_on: [bot]
+
+volumes:
+  data:
+  models:

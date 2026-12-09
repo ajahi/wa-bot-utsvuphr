@@ -1,0 +1,3 @@
+rembg[cpu]>=2.0.90   # sess_opts support; memory measured on 2.0.90
+pillow
+httpx
