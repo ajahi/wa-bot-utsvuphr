@@ -543,6 +543,7 @@ class Hook(BaseHTTPRequestHandler):
                     if s.get("status") == "failed":  # e.g. 131047: verifier's 24h window closed
                         log.warning("send to %s failed: %s", s.get("recipient_id"), s.get("errors"))
                 for m in value.get("messages", []):
+                    log.info("message from %s: %s", m.get("from"), m.get("type"))
                     threading.Thread(target=safe_handle, args=(m,), daemon=True).start()
 
     def reply(self, code, text="", ctype="text/plain"):
@@ -559,4 +560,8 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["publish"]:
         raise SystemExit(publish())
     threading.Thread(target=worker, daemon=True).start()
-    ThreadingHTTPServer((env("HOST", "127.0.0.1"), int(env("PORT", "8080"))), Hook).serve_forever()
+    host, port = env("HOST", "127.0.0.1"), int(env("PORT", "8080"))
+    log.info("bot ready on %s:%s | interns %s | verifier %s | website %s", host, port,
+             ",".join(numbers("INTERN_NUMBERS")) or "NONE", ",".join(numbers("VERIFIER_NUMBER")) or "NONE",
+             env("WEBSITE_API") or "off (approved products are kept for `publish`)")
+    ThreadingHTTPServer((host, port), Hook).serve_forever()
