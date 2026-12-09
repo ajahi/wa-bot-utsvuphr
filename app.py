@@ -7,9 +7,9 @@ WEBSITE_API empty (local testing): "thik xa" only saves the product as approved;
 
 Setup:
   cp .env.example .env   # fill in
-  docker compose up -d --build   -> listens on 127.0.0.1:8080
-  server: your web server forwards e.g. https://utsavupahar.com/wa-bot/webhook to 127.0.0.1:8080
-  laptop (testing): ngrok http 8080   -> use the https link it prints + /webhook
+  docker compose up -d --build   -> listens on 127.0.0.1:8081
+  server: nginx forwards https://bot.utsavupahar.com to 127.0.0.1:8081 (Meta callback: .../webhook)
+  laptop (testing): ngrok http 8081   -> use the https link it prints + /webhook
   Meta app -> WhatsApp -> Configuration: callback URL = that link + /webhook, verify token = WA_VERIFY_TOKEN,
   subscribe to "messages".
 """
@@ -517,9 +517,16 @@ def safe_handle(m):
         send_text(m["from"], "Something went wrong. Please try again.")
 
 
+PAGES = {"/privacy": "privacy.html", "/terms": "terms.html"}
+
+
 class Hook(BaseHTTPRequestHandler):
-    def do_GET(self):  # Meta's one-time webhook verification
-        qs = parse_qs(urlparse(self.path).query)
+    def do_GET(self):
+        url = urlparse(self.path)
+        page = PAGES.get(url.path.rstrip("/"))
+        if page:  # privacy policy / terms, linked from the Meta app settings
+            return self.reply(200, (Path(__file__).parent / page).read_text(encoding="utf-8"), "text/html")
+        qs = parse_qs(url.query)  # otherwise: Meta's one-time webhook verification
         ok = hmac.compare_digest(qs.get("hub.verify_token", [""])[0], os.environ["WA_VERIFY_TOKEN"])
         self.reply(200, qs.get("hub.challenge", [""])[0]) if ok else self.reply(403)
 
@@ -538,8 +545,9 @@ class Hook(BaseHTTPRequestHandler):
                 for m in value.get("messages", []):
                     threading.Thread(target=safe_handle, args=(m,), daemon=True).start()
 
-    def reply(self, code, text=""):
+    def reply(self, code, text="", ctype="text/plain"):
         self.send_response(code)
+        self.send_header("Content-Type", f"{ctype}; charset=utf-8")
         self.send_header("Content-Length", str(len(text.encode())))
         self.end_headers()
         self.wfile.write(text.encode())

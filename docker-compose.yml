@@ -5,7 +5,8 @@ services:
     restart: unless-stopped
     env_file: .env
     ports:
-      - "127.0.0.1:8080:8080"   # only reachable from this machine (your web server forwards to it)
+      - "127.0.0.1:8081:8080"   # server port 8081, only reachable from this machine: nginx forwards
+                                # bot.utsavupahar.com here; no direct access from the internet
     volumes:
       - data:/data
       - models:/models

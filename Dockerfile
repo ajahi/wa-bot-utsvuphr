@@ -6,7 +6,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg \
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY app.py .
+COPY app.py privacy.html terms.html ./
 
 # /data = SQLite queue + photos, /models = rembg's model (~170 MB, fetched on first use, kept in a volume)
 RUN useradd -m bot && mkdir /data /models && chown bot /data /models
