@@ -242,9 +242,12 @@ def process(p):
             cutout(f, image_path(pid, n))
         d = extract(transcript, image_path(pid, 1))
         d["n_images"] = len(frames)
-        d["images"] = list(range(1, len(frames) + 1))
-        q("UPDATE products SET data=?, status='review' WHERE id=?", json.dumps(d), pid)
-        q("UPDATE products SET review_msg=? WHERE id=?", show(p["sender"], pid), pid)
+        d["images"] = list(range(1, min(len(frames), OK_IMAGES) + 1))
+        # ponytail: no confirmation step for now (Sanchar only forwards documents, so "ok"/"thik xa" never arrive);
+        # straight to 'approved' = kept for `python app.py publish`. Restore status 'review' to bring it back.
+        q("UPDATE products SET data=?, status='approved' WHERE id=?", json.dumps(d), pid)
+        show(p["sender"], pid)
+        send_text(p["sender"], f"product_id {pid} saved. It goes to the website with the next publish.")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
