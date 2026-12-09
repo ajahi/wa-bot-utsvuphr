@@ -7,8 +7,9 @@ WEBSITE_API empty (local testing): "thik xa" only saves the product as approved;
 
 Setup:
   cp .env.example .env   # fill in
-  laptop: docker compose --profile ngrok up -d --build   -> public link https://$NGROK_DOMAIN/webhook
-  server: docker compose up -d --build                   -> nginx proxies https://<domain>/webhook to 127.0.0.1:8080
+  docker compose up -d --build   -> listens on 127.0.0.1:8080
+  server: your web server forwards e.g. https://utsavupahar.com/wa-bot/webhook to 127.0.0.1:8080
+  laptop (testing): ngrok http 8080   -> use the https link it prints + /webhook
   Meta app -> WhatsApp -> Configuration: callback URL = that link + /webhook, verify token = WA_VERIFY_TOKEN,
   subscribe to "messages".
 """
@@ -545,11 +546,6 @@ class Hook(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    if Path(".env").exists():  # systemd loads it on the server; this covers running it by hand (Windows + ngrok)
-        for line in Path(".env").read_text().splitlines():
-            k, sep, v = line.partition("=")
-            if sep and not k.strip().startswith("#"):
-                os.environ.setdefault(k.strip(), v.strip().strip('"'))
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     q(SCHEMA)
     if sys.argv[1:] == ["publish"]:
